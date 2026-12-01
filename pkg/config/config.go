@@ -388,7 +388,7 @@ func (vcConfig *VCConfig) validate() error {
 	// VCPassword, VCUser should be both empty or valid
 	if (len(vcConfig.VCPassword) > 0) != (len(vcConfig.VCUser) > 0) {
 		err := errors.New("invalid field " + "VCUser, VCPassword")
-		configLog.Info("Validate VcConfig failed VCUser %s VCPassword %s", vcConfig.VCUser, vcConfig.VCPassword)
+		configLog.Info("VCUser and VCPassword must be configured together")
 		return err
 	}
 	return nil

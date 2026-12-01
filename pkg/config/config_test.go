@@ -4,6 +4,7 @@
 package config
 
 import (
+	"bytes"
 	"errors"
 	"io/fs"
 	"os"
@@ -11,7 +12,29 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/vmware/vsphere-automation-sdk-go/services/nsxt/model"
+	"go.uber.org/zap"
+	"go.uber.org/zap/zapcore"
 )
+
+func TestVCConfigCredentialLogging(t *testing.T) {
+	const user, password = "synthetic-vc-account", "synthetic-vc-secret"
+	var output bytes.Buffer
+	previous := configLog
+	t.Cleanup(func() { configLog = previous })
+	configLog = zap.New(zapcore.NewCore(zapcore.NewJSONEncoder(zap.NewProductionEncoderConfig()), zapcore.AddSync(&output), zap.InfoLevel)).Sugar()
+	for _, test := range []struct{ user, password string }{{}, {user, ""}, {"", password}, {user, password}} {
+		output.Reset()
+		cfg := VCConfig{VCEndPoint: "vc.example", SsoDomain: "example", HttpsPort: 443, VCUser: test.user, VCPassword: test.password}
+		err := cfg.validate()
+		if (test.user == "") != (test.password == "") {
+			assert.EqualError(t, err, "invalid field VCUser, VCPassword")
+		} else {
+			assert.NoError(t, err)
+		}
+		assert.NotContains(t, output.String(), user)
+		assert.NotContains(t, output.String(), password)
+	}
+}
 
 func TestConfig_VCConfig(t *testing.T) {
 	vcConfig := &VCConfig{}
